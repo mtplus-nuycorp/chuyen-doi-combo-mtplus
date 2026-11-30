@@ -17,7 +17,7 @@
       for (const r of v) {
         const ma = String(r[0] ?? '').trim(); if (!ma) continue;
         if (ma === 'bat_dau') { bat_dau = iso(r[3]) || iso(r[2]) || bat_dau; continue; }
-        luat[ma] = { ma, ap_dung: String(r[1] ?? ''), ten: String(r[2] ?? ''), thuong: soTien(r[3]), phat: soTien(r[4]), tru_vao: String(r[6] ?? ''), so_lan: soTien(r[8]) || null, phat_khong_ht: soTien(r[9]) || null };
+        luat[ma] = { ma, ap_dung: String(r[1] ?? ''), ten: String(r[2] ?? ''), thuong: soTien(r[3]), phat: soTien(r[4]), tru_vao: String(r[6] ?? ''), so_lan: /^mt30_/.test(ma) ? null : (soTien(r[8]) || null), phat_khong_ht: soTien(r[9]) || (/^mt30_/.test(ma) ? soTien(r[8]) : 0) || null };
       }
       return [{ luat, bat_dau }];
     }
