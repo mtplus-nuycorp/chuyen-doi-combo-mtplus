@@ -152,7 +152,7 @@ dash.calc('clb_bang_tong', {
     const ty = (rs, ks) => rs.length ? rs.reduce((s, r) => s + M.dem(r, ks), 0) / (rs.length * ks.length) : null;
     const tb = (rs, k) => { const xs = rs.map((r) => r[k]).filter((x) => x !== null && x !== undefined); return xs.length ? d3.mean(xs) : null; };
     return Array.from(g, ([key, rs]) => ({ key, thang: key.slice(0, 7), tuan: M.tenTuan(key), so_du_an: rs.length, mtkd: rs.filter((r) => r.mtkd_tuan === 'Có').length, mtkd24: rs.filter((r) => r.mtkd24 === 'Có').length,
-      coaching: ty(rs, ['coaching']), thu_ky: ty(rs, ['thu_ky', 'marte']), ptsp: ty(rs, ['ptsp', 'gui_dl']), bld: ty(rs, ['bld1', 'bld2', 'bld3']), khoe: ty(rs, ['khoe1', 'khoe2']), tttc: ty(rs, ['tc1', 'tc2', 'tc3', 'tc4']),
+      coaching: ty(rs, ['coaching']), thu_ky: ty(rs, ['thu_ky', 'marte']), ptsp: ty(rs, ['ptsp', 'gui_dl']), bld: ty(rs, ['bld1', 'bld2', 'bld3']), khoe: rs.length ? d3.mean(rs, (r) => { const ks = 'khoe3' in r ? ['khoe1', 'khoe2', 'khoe3'] : ['khoe1', 'khoe2']; return M.dem(r, ks) / ks.length; }) : null, tttc: ty(rs, ['tc1', 'tc2', 'tc3', 'tc4']),
       pct: tb(rs, 'pct'), diem: tb(rs, 'diem'), bao_dong: rs.filter((r) => (r.pct ?? 0) < 0.5).length })).sort((a, b) => (a.key < b.key ? -1 : 1));
   }
 });
@@ -218,13 +218,13 @@ dash.calc('clb_rows', {
     const db = new Map(danhba.map((d) => [d.ten, d])), today = M.homNay();
     return bang.filter((r) => r.key === key).map((r) => {
       const d = db.get(r.tp) || {}, ngay = M.ngayIso(r.ngay_cd, key), con = ngay ? M.soNgay(today, ngay) : null;
-      const bld = M.dem(r, ['bld1', 'bld2', 'bld3']), khoe = M.dem(r, ['khoe1', 'khoe2']), tttc = M.dem(r, ['tc1', 'tc2', 'tc3', 'tc4']), pct = r.pct ?? 0;
+      const bld = M.dem(r, ['bld1', 'bld2', 'bld3']), khoe = M.dem(r, ['khoe1', 'khoe2', 'khoe3']), canKhoe = 'khoe3' in r ? 3 : 2, tttc = M.dem(r, ['tc1', 'tc2', 'tc3', 'tc4']), pct = r.pct ?? 0;
       const thieu = [];
       if (!r.coaching) thieu.push('coaching');
       if (!r.thu_ky) thieu.push('file thư ký');
       if (!r.ptsp) thieu.push('PTSP');
       if (bld < 3) thieu.push('BC BLĐ ' + bld + '/3');
-      if (khoe < 2) thieu.push('khoe ' + khoe + '/2');
+      if (khoe < canKhoe) thieu.push('khoe ' + khoe + '/' + canKhoe);
       if (tttc < 2) thieu.push('TTTC ' + tttc + '/4');
       if (r.mtkd_tuan !== 'Có') thieu.push('MTKD tuần');
       return { du_an: r.du_an, gd: d.gd || r.gd, tp: r.tp, vai_tro: d.vai_tro || 'TP', pct, diem: r.diem, ngay_cd: ngay, con_ngay: con,

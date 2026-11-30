@@ -249,7 +249,7 @@
       const g = dash.data(P + '_bang_all'), inf = one(P + '_tuan_info');
       if (tb.querySelector('input.mt-o-sua')) return;
       tb.replaceChildren();
-      const n = P === 'clb' ? 26 : 28;
+      const n = P === 'clb' ? 27 : 28;
       if (g.status !== 'ok' || !inf) { oTrong(tb, n, g, 'Không đọc được bảng tick.'); return; }
       let lastGd = null; const hn = M.homNay();
       for (const r of g.data.filter((x) => x.key === inf.key)) {
@@ -283,12 +283,12 @@
       const cell = (val, span, cls) => { const td = document.createElement('td'); if (span) td.colSpan = span; td.className = 'n' + (cls ? ' ' + cls : ''); td.textContent = val; tr.append(td); };
       const p = (x) => (x === null || x === undefined ? '' : pct(x));
       const lv = (x) => (typeof x === 'number' ? 'cl-' + muc(x) : '');
-      if (!d) { cell('—', P === 'clb' ? 26 : 28); return; }
+      if (!d) { cell('—', P === 'clb' ? 27 : 28); return; }
       const l = document.createElement('td'); l.className = 'mt-tong'; l.textContent = 'TỔNG HOÀN THÀNH (' + d.so_du_an + ' dự án)'; tr.append(l);
       if (P === 'clb') {
         l.colSpan = 7;
         cell(d.mtkd24 + '/' + d.so_du_an, 1); cell(d.mtkd + '/' + d.so_du_an, 1);
-        cell(p(d.coaching), 1, lv(d.coaching)); cell(p(d.thu_ky), 2, lv(d.thu_ky)); cell(p(d.ptsp), 2, lv(d.ptsp)); cell(p(d.bld), 3, lv(d.bld)); cell(p(d.khoe), 2, lv(d.khoe)); cell(p(d.tttc), 4, lv(d.tttc));
+        cell(p(d.coaching), 1, lv(d.coaching)); cell(p(d.thu_ky), 2, lv(d.thu_ky)); cell(p(d.ptsp), 2, lv(d.ptsp)); cell(p(d.bld), 3, lv(d.bld)); cell(p(d.khoe), 3, lv(d.khoe)); cell(p(d.tttc), 4, lv(d.tttc));
         cell(p(d.pct), 1, lv(d.pct)); cell(d.diem === null || d.diem === undefined ? '' : mot(d.diem), 1); cell('', 1);
       } else {
         l.colSpan = 3;
@@ -306,7 +306,7 @@
       const g = dash.data(P + '_bang_all'); if (g.status !== 'ok' || !g.data.length) return;
       const keys = M.cacTuan(g.data), cuoi = keys[keys.length - 1], moi = M.congTuan(cuoi, 1);
       dangLam.add(P); b.disabled = true;
-      const giu = P === 'clb' ? ['gd', 'du_an', 'tp', 'pf', 'ngay_cd', 'so_thang', 'mtkd24', 'thu_tu'] : ['gd', 'du_an', 'tp', 'livestream', 'thoi_gian', 'thu_ky', 'ptsp', 'gui_bc', 'file_tk', 'thu_tu'];
+      const giu = P === 'clb' ? ['gd', 'du_an', 'tp', 'pf', 'ngay_cd', 'so_thang', 'mtkd24', 'thu_tu'] : ['gd', 'du_an', 'tp', 'thoi_gian', 'thu_tu'];
       for (const r of g.data.filter((x) => x.key === cuoi)) {
         const data = { key: moi };
         for (const f of giu) if (r[f] !== undefined && r[f] !== null) data[f] = r[f];

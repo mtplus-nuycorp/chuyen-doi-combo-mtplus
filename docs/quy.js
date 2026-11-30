@@ -17,7 +17,7 @@
       for (const r of v) {
         const ma = String(r[0] ?? '').trim(); if (!ma) continue;
         if (ma === 'bat_dau') { bat_dau = iso(r[3]) || iso(r[2]) || bat_dau; continue; }
-        luat[ma] = { ma, ap_dung: String(r[1] ?? ''), ten: String(r[2] ?? ''), thuong: soTien(r[3]), phat: soTien(r[4]), tru_vao: String(r[6] ?? ''), so_lan: soTien(r[8]) || null };
+        luat[ma] = { ma, ap_dung: String(r[1] ?? ''), ten: String(r[2] ?? ''), thuong: soTien(r[3]), phat: soTien(r[4]), tru_vao: String(r[6] ?? ''), so_lan: soTien(r[8]) || null, phat_khong_ht: soTien(r[9]) || null };
       }
       return [{ luat, bat_dau }];
     }
@@ -43,16 +43,17 @@
   const coChu = (x) => !!x && !/^(không|khong|k|0|-|chưa|chua)$/i.test(String(x).trim());
   const cacNgay = (s) => { const out = []; const re = /(\d{1,2})\s*\/\s*(\d{1,2})(?:\s*\/\s*(\d{4}))?/g; let m; while ((m = re.exec(String(s ?? ''))) !== null) out.push(m); return out; };
 
-  function tinhDong(r, prog, L) {
+  // Khoe, BC BLĐ: TP 1 dự án cần 3 lần/tuần, TP 2 dự án trở lên cần 2 lần/tuần mỗi dự án
+  function tinhDong(r, prog, L, soDuAn) {
+    const canLan = soDuAn >= 2 ? 2 : 3;
     const ds = [];
     const them = (ma, dat, can, gd) => {
       const l = L[ma]; if (!l || !can) return;
       dat = Math.min(dat, can);
       ds.push({ ma, ten: l.ten, dat, can, thuong: dat * l.thuong, phat: (can - dat) * l.phat, luong_gd: /lương|luong/i.test(l.tru_vao), gd });
     };
-    const ktick = prog === 'clb' ? ['khoe1', 'khoe2'] : ['khoe1', 'khoe2', 'khoe3'];
-    them('khoe', bao(r, ktick), ktick.length);
-    them('bld', bao(r, ['bld1', 'bld2', 'bld3']), 3);
+    them('khoe', bao(r, ['khoe1', 'khoe2', 'khoe3']), canLan);
+    them('bld', bao(r, ['bld1', 'bld2', 'bld3']), canLan);
     const canTc = (L.tttc && L.tttc.so_lan) || 1;
     them('tttc', bao(r, ['tc1', 'tc2', 'tc3', 'tc4']), Math.min(4, canTc));
     them('mtkd', r.mtkd_tuan === 'Có' ? 1 : 0, 1);
@@ -60,7 +61,7 @@
       them('ptsp', r.ptsp ? 1 : 0, 1);
       them('coaching', r.coaching && r.thu_ky ? 1 : 0, 1, r.gd);
       const ngay = M.ngayIso(r.ngay_cd, r.key);
-      if (ngay) { const con = M.soNgay(r.key, ngay); if (con >= 0 && con <= 15) them('mtkd_cd15', r.mtkd24 === 'Có' ? 1 : 0, 1); }
+      if (ngay && L.mtkd_cd15) { const con = M.soNgay(r.key, ngay); if (con >= 0 && con <= 15) them('mtkd_cd15', r.mtkd24 === 'Có' ? 1 : 0, 1); }
     } else {
       them('ptsp', coChu(r.ptsp) ? 1 : 0, 1);
       them('coaching', coChu(r.livestream) && coChu(r.thu_ky) ? 1 : 0, 1, r.gd);
@@ -68,21 +69,32 @@
     return ds;
   }
 
-  /* Giai đoạn riêng MT30: hạn tính từ ngày bắt đầu dự án (ngày đầu tiên trong cột Bắt đầu – nghiệm thu) */
+  /* Giai đoạn riêng MT30. Ngày bắt đầu = ngày đầu tiên, ngày nghiệm thu = ngày cuối cùng trong cột "Bắt đầu – nghiệm thu".
+     Hạn: T1 MTKD 12 tháng = bắt đầu + 7 ngày; file MTKD 12/24 tháng = nghiệm thu − 10 ngày; file nghiệm thu = nghiệm thu − 2 ngày.
+     Xong trước hạn → thưởng (tính ở tuần chứa hạn). Chưa xong ở hạn → phạt muộn. Tới ngày nghiệm thu vẫn chưa xong → phạt thêm cho đủ mức "không hoàn thành". */
+  const congNgay = (d, n) => M.iso(new Date(M.ngayTu(d).getTime() + n * 864e5));
+  const tuanCua = (rs, d) => rs.find((r) => r.key <= d && d < congNgay(r.key, 7));
   function tinhGiaiDoan(rowsDuAn, L) {
     const out = [];
     const dau = rowsDuAn.find((r) => cacNgay(r.thoi_gian).length);
     if (!dau) return out;
-    const m = cacNgay(dau.thoi_gian)[0];
-    const start = M.ngayIso(m[0], dau.key); if (!start) return out;
-    const moc = [['mt30_t1', 'chien_luoc', 7], ['mt30_t2', 'mtkd_chot', 14], ['mt30_t34', 'nghiem_thu', 28]];
-    for (const [ma, truong, ngay] of moc) {
-      const l = L[ma]; if (!l) continue;
-      const han = M.iso(new Date(M.ngayTu(start).getTime() + ngay * 864e5));
-      const tuanHan = rowsDuAn.find((r) => r.key <= han && han < M.iso(new Date(M.ngayTu(r.key).getTime() + 7 * 864e5)));
-      if (!tuanHan) continue;
-      const xong = rowsDuAn.some((r) => r.key <= tuanHan.key && r[truong]);
-      out.push({ key: tuanHan.key, tp: tuanHan.tp, du_an: tuanHan.du_an, gd: tuanHan.gd, ma, ten: l.ten, dat: xong ? 1 : 0, can: 1, thuong: xong ? l.thuong : 0, phat: xong ? 0 : l.phat, luong_gd: false, han });
+    const ds = cacNgay(dau.thoi_gian);
+    const start = M.ngayIso(ds[0][0], dau.key); if (!start) return out;
+    const nt = ds.length > 1 ? M.ngayIso(ds[ds.length - 1][0], dau.key) : null;
+    const moc = [['mt30_t1', 'chien_luoc', start, 7], ['mt30_t2', 'mtkd_chot', nt, -10], ['mt30_t34', 'nghiem_thu', nt, -2]];
+    for (const [ma, truong, goc, lech] of moc) {
+      const l = L[ma]; if (!l || !goc) continue;
+      const han = congNgay(goc, lech);
+      const th = tuanCua(rowsDuAn, han);
+      if (th) {
+        const xong = rowsDuAn.some((r) => r.key <= th.key && r[truong]);
+        out.push({ key: th.key, tp: th.tp, du_an: th.du_an, gd: th.gd, ma, ten: l.ten, dat: xong ? 1 : 0, can: 1, thuong: xong ? l.thuong : 0, phat: xong ? 0 : l.phat, luong_gd: false, han });
+      }
+      const ket = nt || congNgay(start, 30);
+      const tk = tuanCua(rowsDuAn, ket);
+      if (tk && l.phat_khong_ht && l.phat_khong_ht > l.phat && !rowsDuAn.some((r) => r.key <= tk.key && r[truong])) {
+        out.push({ key: tk.key, tp: tk.tp, du_an: tk.du_an, gd: tk.gd, ma: ma + '_kht', ten: l.ten + ' (không hoàn thành)', dat: 0, can: 1, thuong: 0, phat: l.phat_khong_ht - l.phat, luong_gd: false, han: ket });
+      }
     }
     return out;
   }
@@ -95,9 +107,10 @@
       const tim = (prog, tp) => maCua.get(prog + '|' + khoa(tp)) || null;
       const out = [];
       for (const [prog, bang] of [['clb', clb], ['mt30', mt30]]) {
+        const dem = d3.rollup(bang, (v) => v.length, (r) => r.key + '|' + khoa(r.tp));
         for (const r of bang) {
           if (r.key < bat_dau) continue;
-          for (const x of tinhDong(r, prog, L)) out.push({ ...x, prog, key: r.key, tp: r.tp, du_an: r.du_an, gd: x.gd || r.gd, ma_dd: tim(prog, r.tp) });
+          for (const x of tinhDong(r, prog, L, dem.get(r.key + '|' + khoa(r.tp)) || 1)) out.push({ ...x, prog, key: r.key, tp: r.tp, du_an: r.du_an, gd: x.gd || r.gd, ma_dd: tim(prog, r.tp) });
         }
       }
       for (const [, rs] of d3.group(mt30, (r) => khoa(r.du_an))) {
@@ -195,8 +208,8 @@
     }
   });
 
-  const COT = ['khoe', 'bld', 'tttc', 'mtkd', 'ptsp', 'mtkd_cd15', 'mt30_t1', 'mt30_t2', 'mt30_t34'];
-  const TEN_COT = { khoe: 'Khoe', bld: 'BC BLĐ', tttc: 'TTTC', mtkd: 'MTKD tuần', ptsp: 'PTSP', mtkd_cd15: 'MTKD trước 15 ngày', mt30_t1: 'MT30 T1', mt30_t2: 'MT30 T2', mt30_t34: 'Nghiệm thu' };
+  const COT = ['khoe', 'bld', 'tttc', 'mtkd', 'ptsp', 'mt30_t1', 'mt30_t2', 'mt30_t34'];
+  const TEN_COT = { khoe: 'Khoe', bld: 'BC BLĐ', tttc: 'TTTC', mtkd: 'MTKD tuần', ptsp: 'PTSP', mtkd_cd15: 'MTKD trước 15 ngày', mt30_t1: 'MTKD 12 tháng', mt30_t2: 'File MTKD 12/24', mt30_t34: 'File nghiệm thu' };
   dash.draw('quy-ct-head', (el) => {
     el.innerHTML = '';
     for (const t of ['TP / mã', 'CT', 'Dự án'].concat(COT.map((k) => TEN_COT[k]), ['Cộng tuần', 'Coaching (lương GĐ)'])) { const th = document.createElement('th'); th.textContent = t; el.appendChild(th); }
@@ -212,8 +225,9 @@
       const c = (v, cls, title) => { const td = tr.insertCell(); td.textContent = v; if (cls) td.className = cls; if (title) td.title = title; return td; };
       c(f.ma_dd || f.tp + ' (chưa có mã)', f.ma_dd ? '' : 'cl-warn'); c(f.prog === 'mt30' ? 'MT30' : 'CLB'); c(f.du_an);
       for (const k of COT) {
-        const x = rs.find((y) => y.ma === k);
-        if (!x) { c('', 'cl-off'); continue; }
+        const xs = rs.filter((y) => y.ma === k || y.ma === k + '_kht');
+        if (!xs.length) { c('', 'cl-off'); continue; }
+        const x = xs.length === 1 ? xs[0] : { ...xs[0], thuong: d3.sum(xs, (y) => y.thuong), phat: d3.sum(xs, (y) => y.phat), ten: xs.map((y) => y.ten).join(' + ') };
         const net = x.thuong - x.phat;
         c(tienK(net), 'n ' + (x.dat >= x.can ? 'cl-ok' : (x.dat ? 'cl-warn' : 'cl-bad')), x.ten + ': ' + x.dat + '/' + x.can + ' lần · +' + tien(x.thuong) + ' / −' + tien(x.phat) + (x.han ? ' · hạn ' + x.han.split('-').reverse().join('/') : ''));
       }
@@ -230,7 +244,7 @@
     if (!r) return oTrong(el, 5, dash.data('quy_luat'), 'Không đọc được tab Luật thưởng phạt');
     for (const l of Object.values(r.luat)) {
       const tr = el.insertRow();
-      for (const v of [l.ap_dung, l.ten, l.thuong ? '+' + tien(l.thuong) : '—', '−' + tien(l.phat), l.tru_vao + (l.so_lan ? ' · ' + l.so_lan + ' lần/tuần' : '')]) tr.insertCell().textContent = v;
+      for (const v of [l.ap_dung, l.ten, l.thuong ? '+' + tien(l.thuong) : '—', '−' + tien(l.phat) + (l.phat_khong_ht ? ' (muộn) · −' + tien(l.phat_khong_ht) + ' (không hoàn thành)' : ''), l.tru_vao + (l.so_lan ? ' · ' + l.so_lan + ' lần/tuần' : '')]) tr.insertCell().textContent = v;
     }
   });
   dash.draw('quy-bat-dau', (el) => { const r = one('quy_luat'); el.textContent = r ? M.tenTuan(r.bat_dau) : '—'; });

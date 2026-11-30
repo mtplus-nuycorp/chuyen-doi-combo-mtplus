@@ -39,7 +39,7 @@ window.MT = (() => {
   const homNay = () => iso(new Date());
   const num = (x) => { if (x === null || x === undefined || x === '') return null; const n = parseFloat(String(x).trim().replace('%', '').replace(',', '.')); return isNaN(n) ? null : n; };
 
-  const CLB_TICK = ['coaching', 'thu_ky', 'marte', 'ptsp', 'gui_dl', 'bld1', 'bld2', 'bld3', 'khoe1', 'khoe2', 'tc1', 'tc2', 'tc3', 'tc4'];
+  const CLB_TICK = ['coaching', 'thu_ky', 'marte', 'ptsp', 'gui_dl', 'bld1', 'bld2', 'bld3', 'khoe1', 'khoe2', 'khoe3', 'tc1', 'tc2', 'tc3', 'tc4'];
   const MT30_TICK = ['bld1', 'bld2', 'bld3', 'khoe1', 'khoe2', 'khoe3', 'tc1', 'tc2', 'tc3', 'tc4', 'chien_luoc', 'mtkd_chot', 'nghiem_thu'];
   const TRUONG = {
     clb: ['key', 'thu_tu', 'gd', 'du_an', 'tp', 'pf', 'ngay_cd', 'so_thang', 'mtkd24', 'mtkd_tuan', 'diem', 'xoa'].concat(CLB_TICK),
@@ -61,7 +61,7 @@ window.MT = (() => {
       { k: 'doanh_so', ten: 'Doanh số chuyển đổi combo', kieu: 'so' },
       { k: 'so_thang', ten: 'Số tháng CĐ combo', kieu: 'so' },
       { k: 'bld', ten: 'Báo cáo BLĐ', kieu: 'pct', tinh: tyLe(['bld1', 'bld2', 'bld3']) },
-      { k: 'khoe', ten: 'Khoe CDN chất lượng', kieu: 'pct', tinh: tyLe(['khoe1', 'khoe2']) },
+      { k: 'khoe', ten: 'Khoe CDN chất lượng', kieu: 'pct', tinh: (rs) => { const ks = (r) => ('khoe3' in r ? ['khoe1', 'khoe2', 'khoe3'] : ['khoe1', 'khoe2']); const n = rs.length; if (!n) return { kq: null, thieu: [] }; return { kq: d3.mean(rs, (r) => dem(r, ks(r)) / ks(r).length), thieu: rs.filter((r) => dem(r, ks(r)) < ks(r).length).map(ten) }; } },
       { k: 'mtkd', ten: 'MTKD tuần (BTCV ss)', kieu: 'so', tinh: coBao('mtkd_tuan') },
       { k: 'tttc', ten: 'Thu thông tin tài chính', kieu: 'pct', tinh: tyLe(['tc1', 'tc2', 'tc3', 'tc4'], 1) },
       { k: 'thu_ky', ten: 'File thư ký', kieu: 'pct', tinh: tyLe(['thu_ky']) },
