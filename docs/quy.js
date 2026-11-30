@@ -84,6 +84,7 @@
     const moc = [['mt30_t1', 'chien_luoc', start, 7], ['mt30_t2', 'mtkd_chot', nt, -10], ['mt30_t34', 'nghiem_thu', nt, -2]];
     for (const [ma, truong, goc, lech] of moc) {
       const l = L[ma]; if (!l || !goc) continue;
+      if (rowsDuAn.every((r) => r[truong] === null)) continue; // cột chưa đọc được
       const han = congNgay(goc, lech);
       const th = tuanCua(rowsDuAn, han);
       if (th) {
@@ -110,7 +111,7 @@
         const dem = d3.rollup(bang, (v) => v.length, (r) => r.key + '|' + khoa(r.tp));
         for (const r of bang) {
           if (r.key < bat_dau) continue;
-          for (const x of tinhDong(r, prog, L, dem.get(r.key + '|' + khoa(r.tp)) || 1)) out.push({ ...x, prog, key: r.key, tp: r.tp, du_an: r.du_an, gd: x.gd || r.gd, ma_dd: tim(prog, r.tp) });
+          for (const x of tinhDong(r, prog, L, r.so_da || dem.get(r.key + '|' + khoa(r.tp)) || 1)) out.push({ ...x, prog, key: r.key, tp: r.tp, du_an: r.du_an, gd: x.gd || r.gd, ma_dd: tim(prog, r.tp) });
         }
       }
       for (const [, rs] of d3.group(mt30, (r) => khoa(r.du_an))) {

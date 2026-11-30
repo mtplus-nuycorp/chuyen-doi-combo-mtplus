@@ -18,7 +18,7 @@ const NGUON = {
   clb_bang: [CLB_ID, 'BÁO CÁO KỶ LUẬT THÁNG 11', 'A1:AK600'],
   clb_bang_t9: [CLB_ID, 'BÁO CÁO KỶ LUẬT T9 (Từ 21.9)', 'A1:AK600'],
   clb_muctieu: [CLB_ID, 'BÁO CÁO KỶ LUẬT THÁNG 11', 'AO1:AU80'],
-  mt30_bang: [MT30_ID, 'THỐNG KÊ 3.0 T10-11', 'A1:AK600'],
+  mt30_bang: [MT30_ID, 'THỐNG KÊ 3.0 T10-11', 'A1:AN600'],
   mt30_tong: [MT30_ID, 'QUẢN LÝ MT30 ', 'S3:V3'],
   danhba: [TOOL_ID, 'Danh bạ TP/TN', 'A1:C60'],
   mt30_lichsu: [TOOL_ID, 'Lịch sử MT30', 'A1:I1500'],

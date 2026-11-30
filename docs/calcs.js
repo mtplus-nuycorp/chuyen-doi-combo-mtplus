@@ -15,7 +15,7 @@ const docBangClb = ({answer}) => {
     if (A && isRow) { tuan = A.replace(/^Tuần\s*/i, 'Tuần '); gd = ''; }
     if (!tuan || !isRow) continue;
     if (txt(r[1])) gd = txt(r[1]);
-    rows.push({ tuan, thu_tu: rows.length, gd, du_an: C, tp: D, pf: txt(r[4]), ngay_cd: txt(r[6]), con_ngay: num(r[7]), so_thang: num(r[8]),
+    rows.push({ tuan, thu_tu: rows.length, gd, du_an: C, tp: D, pf: txt(r[4]), so_da: num(r[5]), ngay_cd: txt(r[6]), con_ngay: num(r[7]), so_thang: num(r[8]),
       mtkd24: txt(r[9]) ? 'Có' : '', mtkd_tuan: txt(r[10]) ? 'Có' : '',
       coaching: yes(r[12]), thu_ky: yes(r[15]), marte: yes(r[16]), ptsp: yes(r[18]), gui_dl: yes(r[19]),
       bld1: yes(r[21]), bld2: yes(r[22]), bld3: yes(r[23]), khoe1: yes(r[27]), khoe2: yes(r[28]),
@@ -34,21 +34,29 @@ dash.loader('mt30_bang', {
     const num = (x) => { const s = String(x ?? '').trim(); if (!s) return null; const n = parseFloat(s.replace('%', '').replace(',', '.')); return isNaN(n) ? null : (s.includes('%') ? n / 100 : n); };
     const yes = (x) => String(x ?? '').trim().toUpperCase() === 'TRUE';
     const txt = (x) => String(x ?? '').replace(/\s+/g, ' ').trim();
+    // Bố cục từ 30/11/2026: thêm cột E "Phân biệt" (TP 1/2 dự án), "Lịch coaching", "Đã coaching tài chính", "Thu thông tin CDN".
+    // Nhận biết bằng tiêu đề dòng 2: cột E là "Phân biệt".
+    const moi = v.slice(0, 4).some((r) => /phan biet/i.test(bd((r || [])[4])));
+    const doc = moi ? Math.max(...v.map((r) => r.length)) > 38 : true;
+    const c = moi
+      ? { pct: 5, live: 6, tg: 9, tk: 10, ptsp: 11, bc: 12, ftk: 13, bld: 17, khoe: 22, tc: 27, mtkd: 31, cl: 34, chot: 36, nt: 38 }
+      : { pct: 4, live: 5, tg: 8, tk: 9, ptsp: 10, bc: 11, ftk: 12, bld: 16, khoe: 21, tc: 26, mtkd: 30, cl: 32, chot: 34, nt: 36 };
     const rows = []; let tuan = null, gd = '';
     for (const r0 of v) {
-      const r = r0.concat(Array(40).fill(''));
+      const r = r0.concat(Array(45).fill(''));
       const A = txt(r[0]), C = txt(r[2]), D = txt(r[3]);
       if (A && bd(A).toUpperCase().startsWith('TONG')) { tuan = null; continue; }
       const isRow = C && D && bd(C).toLowerCase() !== 'du an';
       if (A && isRow) { tuan = A; gd = ''; }
       if (!tuan || !isRow) continue;
       if (txt(r[1])) gd = txt(r[1]);
-      rows.push({ tuan, thu_tu: rows.length, gd, du_an: C, tp: D, pct: num(r[4]), livestream: txt(r[5]), thoi_gian: txt(r[8]), thu_ky: txt(r[9]),
-        ptsp: txt(r[10]), gui_bc: txt(r[11]), file_tk: txt(r[12]),
-        bld1: yes(r[16]), bld2: yes(r[17]), bld3: yes(r[18]),
-        khoe1: yes(r[21]), khoe2: yes(r[22]), khoe3: yes(r[23]),
-        tc1: yes(r[26]), tc2: yes(r[27]), tc3: yes(r[28]), tc4: yes(r[29]),
-        mtkd_tuan: txt(r[30]) ? 'Có' : '', chien_luoc: yes(r[32]), mtkd_chot: yes(r[34]), nghiem_thu: yes(r[36]) });
+      rows.push({ tuan, thu_tu: rows.length, gd, du_an: C, tp: D, so_da: moi ? (/2/.test(txt(r[4])) ? 2 : (txt(r[4]) ? 1 : null)) : null,
+        pct: num(r[c.pct]), livestream: txt(r[c.live]), thoi_gian: txt(r[c.tg]), thu_ky: txt(r[c.tk]),
+        ptsp: txt(r[c.ptsp]), gui_bc: txt(r[c.bc]), file_tk: txt(r[c.ftk]),
+        bld1: yes(r[c.bld]), bld2: yes(r[c.bld + 1]), bld3: yes(r[c.bld + 2]),
+        khoe1: yes(r[c.khoe]), khoe2: yes(r[c.khoe + 1]), khoe3: yes(r[c.khoe + 2]),
+        tc1: yes(r[c.tc]), tc2: yes(r[c.tc + 1]), tc3: yes(r[c.tc + 2]), tc4: yes(r[c.tc + 3]),
+        mtkd_tuan: txt(r[c.mtkd]) ? 'Có' : '', chien_luoc: yes(r[c.cl]), mtkd_chot: yes(r[c.chot]), nghiem_thu: doc ? yes(r[c.nt]) : null });
     }
     return { rows };
   }
