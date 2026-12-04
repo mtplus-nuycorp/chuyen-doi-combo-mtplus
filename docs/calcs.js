@@ -34,13 +34,20 @@ dash.loader('mt30_bang', {
     const num = (x) => { const s = String(x ?? '').trim(); if (!s) return null; const n = parseFloat(s.replace('%', '').replace(',', '.')); return isNaN(n) ? null : (s.includes('%') ? n / 100 : n); };
     const yes = (x) => String(x ?? '').trim().toUpperCase() === 'TRUE';
     const txt = (x) => String(x ?? '').replace(/\s+/g, ' ').trim();
-    // Bố cục từ 30/11/2026: thêm cột E "Phân biệt" (TP 1/2 dự án), "Lịch coaching", "Đã coaching tài chính", "Thu thông tin CDN".
-    // Nhận biết bằng tiêu đề dòng 2: cột E là "Phân biệt".
-    const moi = v.slice(0, 4).some((r) => /phan biet/i.test(bd((r || [])[4])));
-    const doc = moi ? Math.max(...v.map((r) => r.length)) > 38 : true;
-    const c = moi
-      ? { pct: 5, live: 6, tg: 9, tk: 10, ptsp: 11, bc: 12, ftk: 13, bld: 17, khoe: 22, tc: 27, mtkd: 31, cl: 34, chot: 36, nt: 38 }
-      : { pct: 4, live: 5, tg: 8, tk: 9, ptsp: 10, bc: 11, ftk: 12, bld: 16, khoe: 21, tc: 26, mtkd: 30, cl: 32, chot: 34, nt: 36 };
+    // Tìm cột theo tiêu đề (dòng 2–3) để không bị lệch khi sheet chèn thêm cột.
+    const h2 = (v[1] || []).map((x) => bd(x).toLowerCase()), h3 = (v[2] || []).map((x) => bd(x).toLowerCase());
+    const tim = (h, re, tu = 0) => { for (let i = tu; i < h.length; i++) if (re.test(h[i] || '')) return i; return -1; };
+    const moi = tim(h2, /phan biet/) >= 0;
+    const bldH = tim(h2, /hinh thuc bao cao|bao cao bld/), khoeH = tim(h2, /khoe/), tcH = tim(h2, /thu thong tin tai chinh/);
+    const c = {
+      pct: tim(h2, /phan tram hoan thanh/), live: tim(h3, /livestream/), tg: tim(h3, /ngay bat dau/), tk: tim(h3, /link thu ky/),
+      ptsp: tim(h3, /tham gia phat trien/), bc: tim(h3, /gui lai/), ftk: tim(h3, /chat luong file/),
+      bld: tim(h3, /^\s*lan 1/, bldH), khoe: tim(h3, /^\s*lan 1/, khoeH), tc: tim(h3, /^\s*-\s*3-5/, tcH),
+      mtkd: tim(h2, /mtkd tuan/), cl: tim(h2, /file chien luoc/) + 1, chot: tim(h2, /mtkd \(chot\)/) + 1, nt: tim(h2, /file nghiem thu/) + 1
+    };
+    const cu = { pct: 4, live: 5, tg: 8, tk: 9, ptsp: 10, bc: 11, ftk: 12, bld: 16, khoe: 21, tc: 26, mtkd: 30, cl: 32, chot: 34, nt: 36 };
+    for (const k in c) if (!(c[k] >= 0) || (k === 'cl' || k === 'chot' || k === 'nt') && c[k] === 0) c[k] = cu[k];
+    const doc = Math.max(...v.map((r) => r.length)) > c.nt;
     const rows = []; let tuan = null, gd = '';
     for (const r0 of v) {
       const r = r0.concat(Array(45).fill(''));
